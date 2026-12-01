@@ -1,0 +1,57 @@
+# ---- Keil 构建产物 ----
+# 注意：工程在 firmware/F407/MDK-ARM/ 下，带路径的规则必须用 **/ 才匹配得到；
+# 写成 MDK-ARM/... 只会匹配仓库根目录，构建一次就会把 Objects/ 和 .axf 带进提交。
+**/MDK-ARM/F407ZG/
+**/MDK-ARM/Objects/
+**/MDK-ARM/Listings/
+**/MDK-ARM/RTE/
+**/MDK-ARM/DebugConfig/
+**/Objects/
+**/Listings/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.lst
+*.dep
+*.lnp
+*.map
+*.htm
+*.sbr
+*.iex
+*.tra
+*.build_log.htm
+
+# ---- 调试期留下的构建日志 ----
+MDK-ARM/_build_*.log
+_build_*.log
+*.log
+
+# ---- 备份与个人 IDE 设置 ----
+*.bak
+*.bak-*
+*.bak_*
+*.broken
+*.broken-*
+*.uvguix.*
+*.uvoptx
+*.uvprojx.bak*
+_tmp*
+_tmp_*
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# ---- 系统垃圾 ----
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- 运行期产物 ----
+logs/
+*.csv

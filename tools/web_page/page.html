@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F407 Industrial CAN Gateway</title>
+<style>
+:root{--bg:#070b10;--bg2:#0a1018;--card:#0f1722;--line:#1d2b3c;--line2:#26384c;--txt:#d8e4f0;--dim:#7b8fa5;--dim2:#4f6478;--cy:#35d3df;--gr:#46d98a;--am:#f2b84b;--rd:#ff5f5f;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.mono,code,b,td.num{font-family:var(--mono)}
+header{flex:0 0 62px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:linear-gradient(180deg,#0c141e,#080d14);border-bottom:1px solid var(--line);position:relative;z-index:3}
+header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cy),transparent);opacity:.45}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{width:34px;height:34px;border:1px solid var(--cy);border-radius:8px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(53,211,223,.18),transparent 70%)}
+.mark span{font:700 12px/1 var(--mono);color:var(--cy)}
+.brand h1{margin:0;font-size:15px;letter-spacing:1.4px;font-weight:650;white-space:nowrap}
+.brand p{margin:2px 0 0;font:9px/1.2 var(--mono);letter-spacing:1.7px;color:var(--dim)}
+.hud{display:flex;align-items:center;gap:18px}
+.hud .item{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.hud .lbl{font:8px/1 var(--mono);letter-spacing:1.5px;color:var(--dim2)}
+.hud .val{font:11px/1.2 var(--mono)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:10px/1 var(--mono);padding:5px 9px;border-radius:20px;border:1px solid var(--line2);color:var(--dim)}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.pill.up{color:var(--gr);border-color:rgba(70,217,138,.35)}.pill.up:before{background:var(--gr);box-shadow:0 0 8px var(--gr)}
+.pill.warn{color:var(--am);border-color:rgba(242,184,75,.35)}.pill.warn:before{background:var(--am);box-shadow:0 0 8px var(--am)}
+.pill.down{color:var(--rd);border-color:rgba(255,95,95,.35)}.pill.down:before{background:var(--rd);box-shadow:0 0 8px var(--rd)}
+.shell{flex:1;display:flex;min-height:0}
+nav{flex:0 0 188px;background:linear-gradient(180deg,#0a1119,#080d13);border-right:1px solid var(--line);padding:12px 8px;overflow:auto}
+.navlbl{font:8px/1 var(--mono);letter-spacing:2px;color:var(--dim2);padding:3px 10px 10px}
+.tab{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;gap:0 6px;width:100%;text-align:left;margin:0 0 3px;padding:8px 9px;background:transparent;border:1px solid transparent;border-radius:7px;color:var(--dim);cursor:pointer;position:relative;font-family:inherit}
+.tab .no{grid-row:1/3;align-self:center;font:9px/1 var(--mono);color:var(--dim2)}
+.tab .nm{font-size:12px;font-weight:600;color:var(--txt)}
+.tab .sb{font:8px/1.2 var(--mono);letter-spacing:.6px;color:var(--dim2)}
+.tab:hover{background:rgba(255,255,255,.03)}
+.tab.on{background:linear-gradient(90deg,rgba(53,211,223,.12),rgba(53,211,223,.02));border-color:rgba(53,211,223,.22)}
+.tab.on:before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.tab.on .no,.tab.on .sb{color:var(--cy)}
+main{flex:1;min-width:0;overflow:auto;padding:16px 20px 28px}
+.panel{display:none}.panel.on{display:block}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 12px}
+.eyebrow{font:8px/1 var(--mono);letter-spacing:2.2px;color:var(--cy);margin-bottom:5px}
+h2{margin:0;font-size:19px;font-weight:600}
+.headnote{font-size:10px;color:var(--dim);text-align:right;line-height:1.5}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:9px;padding:12px 13px;min-width:0}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+.card h3{margin:0;font-size:10px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--dim)}
+.tag{font:8px/1 var(--mono);letter-spacing:.8px;color:var(--cy);border:1px solid rgba(53,211,223,.28);border-radius:4px;padding:3px 5px;background:rgba(53,211,223,.06);white-space:nowrap}
+.tag.warn{color:var(--am);border-color:rgba(242,184,75,.3);background:rgba(242,184,75,.06)}
+.tag.bad{color:var(--rd);border-color:rgba(255,95,95,.3);background:rgba(255,95,95,.06)}
+.grid{display:grid;gap:11px;margin:0 0 11px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.k{display:block;font:8px/1.3 var(--mono);letter-spacing:1.3px;color:var(--dim2);text-transform:uppercase}
+.stat .v{margin:6px 0 1px;font:600 20px/1.1 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v em{font:10px/1 var(--mono);color:var(--dim);font-style:normal;margin-left:3px}
+.stat .s{font-size:9px;color:var(--dim2)}
+.good{color:var(--gr)}.warnc{color:var(--am)}.badc{color:var(--rd)}.cyc{color:var(--cy)}
+table{border-collapse:collapse;width:100%}
+table.kv th{text-align:left;font:9px/1.3 var(--mono);font-weight:400;color:var(--dim2);padding:5px 8px 5px 0;white-space:nowrap;width:44%}
+table.kv td{text-align:right;font:11px/1.35 var(--mono);padding:5px 0;word-break:break-all}
+table.kv tr+tr th,table.kv tr+tr td{border-top:1px solid rgba(29,43,60,.55)}
+table.data th{text-align:left;font:8px/1.2 var(--mono);letter-spacing:1px;color:var(--dim2);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.data td{font:10.5px/1.3 var(--mono);padding:5px 8px;border-bottom:1px solid rgba(29,43,60,.5);color:var(--txt);vertical-align:top;word-break:break-word;overflow-wrap:anywhere}td.caps{max-width:150px}
+table.data tr:last-child td{border-bottom:0}
+table.data tr:hover td{background:rgba(53,211,223,.035)}
+table.data td.num,table.data th.num{text-align:right}
+.chip{display:inline-block;font:8px/1 var(--mono);letter-spacing:.6px;padding:3px 5px;border-radius:3px;border:1px solid var(--line2);color:var(--dim)}
+.chip.gr{color:var(--gr);border-color:rgba(70,217,138,.35);background:rgba(70,217,138,.07)}
+.chip.cy{color:var(--cy);border-color:rgba(53,211,223,.3);background:rgba(53,211,223,.06)}
+.chip.am{color:var(--am);border-color:rgba(242,184,75,.32);background:rgba(242,184,75,.06)}
+.chip.rd{color:var(--rd);border-color:rgba(255,95,95,.32);background:rgba(255,95,95,.06)}
+.chip.dim{color:var(--dim2)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 11px}
+canvas{width:100%;height:180px;display:block;background:#080d13;border:1px solid rgba(29,43,60,.6);border-radius:5px}
+.chartfoot{display:flex;justify-content:space-between;font:9px/1.4 var(--mono);color:var(--dim2);margin-top:4px}
+.chartfoot b{color:var(--txt);font-weight:500}
+.delta{font:9px/1 var(--mono);color:var(--dim2);margin-left:5px}
+.delta.up{color:var(--am)}.delta.zero{color:var(--dim2)}
+.sel{background:#0a1018;color:var(--txt);border:1px solid var(--line2);border-radius:4px;font:10px/1.2 var(--mono);padding:4px 6px}
+.ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ms .m{border:1px solid rgba(29,43,60,.8);border-radius:6px;padding:8px 9px;background:rgba(255,255,255,.012)}
+.ms .m b{display:block;font:13px/1.3 var(--mono);font-weight:500;margin-top:4px}
+.banner{display:none;margin:0 0 10px;padding:8px 12px;border-radius:7px;border:1px solid rgba(255,95,95,.35);background:rgba(255,95,95,.08);color:var(--rd);font:10px/1.4 var(--mono)}
+.banner.on{display:block}
+.dis{opacity:.8;border-style:dashed}
+.dis input{width:100%;margin-top:4px;padding:6px 8px;border-radius:4px;border:1px solid var(--line2);background:#0a0f15;color:var(--dim2);font:10px/1.2 var(--mono)}
+.note{font:9px/1.5 var(--mono);color:var(--dim2);margin-top:7px}
+.ev{font:8px/1 var(--mono);letter-spacing:.5px}.ev1{color:var(--cy)}.ev2{color:var(--am)}.ev3{color:var(--rd)}.ev4{color:var(--dim)}.ev5{color:var(--gr)}
+.empty{color:var(--dim2);text-align:center;font:10px/1.5 var(--mono)!important}
+footer{flex:0 0 27px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid var(--line);background:#080d13;font:8px/1 var(--mono);letter-spacing:.6px;color:var(--dim2)}
+footer b{color:var(--dim);font-weight:400}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
+@media (max-width:820px){body{overflow:auto}header{height:auto;flex-wrap:wrap;padding:8px 12px;gap:6px}.shell{flex-direction:column}nav{flex:none;display:flex;gap:5px;overflow:auto;padding:6px;border-right:0;border-bottom:1px solid var(--line)}.navlbl{display:none}.tab{flex:0 0 120px;margin:0;padding:7px}.g2,.g3,.g4{grid-template-columns:1fr}.ms{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}footer{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark"><span>GW</span></div>
+    <div><h1>F407 INDUSTRIAL CAN GATEWAY</h1><p>SUPERVISORY CONSOLE / READ-ONLY BUILD</p></div>
+  </div>
+  <div class="hud">
+    <div class="item"><span class="lbl">LINK</span><span id="hud-link" class="pill">--</span></div>
+    <div class="item"><span class="lbl">DATA</span><span id="hud-data" class="pill">--</span></div>
+    <div class="item"><span class="lbl">LOCAL TIME</span><span id="hud-clock" class="val">--:--:--</span></div>
+  </div>
+</header>
+<div class="shell">
+<nav id="tabs">
+  <div class="navlbl">MONITOR PAGES</div>
+  <button class="tab on" data-tab="status"><span class="no">01</span><span class="nm">Status</span><span class="sb">SYSTEM / TRENDS</span></button>
+  <button class="tab" data-tab="net"><span class="no">02</span><span class="nm">Network</span><span class="sb">W5500 / SOCKETS</span></button>
+  <button class="tab" data-tab="bus"><span class="no">03</span><span class="nm">Bus &amp; Protocol</span><span class="sb">CAN / MODBUS / UART</span></button>
+  <button class="tab" data-tab="dev"><span class="no">04</span><span class="nm">Devices</span><span class="sb">DEVICE TABLE</span></button>
+  <button class="tab" data-tab="up"><span class="no">05</span><span class="nm">Uplink</span><span class="sb">CLOUD / ESP32</span></button>
+  <button class="tab" data-tab="log"><span class="no">06</span><span class="nm">Diagnostics</span><span class="sb">TRACE / COUNTERS</span></button>
+</nav>
+<main>
+<div id="banner" class="banner">GATEWAY API UNREACHABLE - RETRYING EVERY SECOND</div>
+
+<section id="p-status" class="panel on">
+  <div class="pagehead"><div><div class="eyebrow">GATEWAY IDENTITY</div><h2>Status Overview</h2></div><div class="headnote">Read-only live snapshot / 1 s poll<br>Source: firmware counters</div></div>
+  <div class="grid g4">
+    <div class="card stat"><span class="k">UPTIME</span><div class="v" id="st-up">--</div><div class="s">days / hours / minutes / seconds</div></div>
+    <div class="card stat"><span class="k">LAST RESET</span><div class="v" id="st-rst" style="font-size:16px">--</div><div class="s" id="st-rstsub">cause bitmask</div></div>
+    <div class="card stat"><span class="k">BOOT COUNT</span><div class="v" id="st-boot">--</div><div class="s">backup-domain witness</div></div>
+    <div class="card stat"><span class="k">STACK WATERMARK</span><div class="v" id="st-stack">--<em>B</em></div><div class="s">gw_main min free stack</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="cardhead"><h3>System Information</h3><span class="tag">READ ONLY</span></div>
+      <table class="kv">
+        <tr><th>Model</th><td id="st-model">--</td></tr>
+        <tr><th>Board</th><td id="st-board">--</td></tr>
+        <tr><th>Fabric UID</th><td id="st-uid">--</td></tr>
+        <tr><th>Firmware</th><td id="st-fw">--</td></tr>
+        <tr><th>Build</th><td id="st-build">--</td></tr>
+        <tr><th>RTC</th><td id="st-rtc">--</td></tr>
+        <tr><th>Free heap</th><td id="st-heap">--</td></tr>
+      </table></div>
+    <div class="card"><div class="cardhead"><h3>Network &amp; Bus Totals</h3><span class="tag">LIVE</span></div>
+      <table class="kv">
+        <tr><th>IPv4 / MAC</th><td><span id="st-ip">--</span> / <span id="st-mac">--</span></td></tr>
+        <tr><th>W5500 link</th><td id="st-link">--</td></tr>
+        <tr><th>CAN1 / CAN2 frames</th><td><span id="st-rx">--</span> / <span id="st-c2rx">--</span></td></tr>
+        <tr><th>CAN1 TX frames</th><td id="st-tx">--</td></tr>
+        <tr><th>ACK errors / bus-off</th><td><span id="st-ack">--</span> / <span id="st-bo">--</span></td></tr>
+        <tr><th>Devices online / slots</th><td><span id="st-devon">--</span> / <span id="st-dev">--</span></td></tr>
+        <tr><th>Reset CSR</th><td id="st-csr">--</td></tr>
+      </table></div>
+  </div>
+  <div class="charts">
+    <div class="card"><div class="cardhead"><h3>ToF Distance / Last 120 s</h3><span id="chart1tag" class="tag">--</span></div><canvas id="chart-tof" height="180"></canvas><div class="chartfoot"><span>mm</span><span>now <b id="tof-now">--</b> / age <b id="tof-age">--</b></span></div></div>
+    <div class="card"><div class="cardhead"><h3>CAN1 Frame Rate / Last 120 s</h3><span id="chart2tag" class="tag">--</span></div><canvas id="chart-can" height="180"></canvas><div class="chartfoot"><span>frames/s</span><span>now <b id="can-now">--</b> / total <b id="can-total">--</b></span></div></div>
+  </div>
+  <div class="card"><div class="cardhead"><h3>Forwarding &amp; Flow Counters</h3><span class="tag">Q / &#916; 1 s</span></div>
+    <table class="data"><thead><tr><th>Counter</th><th class="num">Absolute</th><th class="num">&#916; / s</th><th>Meaning</th></tr></thead><tbody id="qrows"></tbody></table></div>
+</section>
+
+<section id="p-net" class="panel">
+  <div class="pagehead"><div><div class="eyebrow">NETWORK STACK</div><h2>Network Configuration</h2></div><div class="headnote">Read-only / static IPv4<br>Source: W5500 s_netinfo + Sn_* registers</div></div>
+  <div class="grid g2">
+    <div class="card"><div class="cardhead"><h3>IPv4 Configuration</h3><span class="tag">STATIC</span></div><table class="kv">
+      <tr><th>Address</th><td id="net-ip">--</td></tr><tr><th>Subnet mask</th><td id="net-sn">--</td></tr><tr><th>Gateway</th><td id="net-gw">--</td></tr><tr><th>MAC</th><td id="net-mac">--</td></tr><tr><th>Listening ports</th><td>80 / 502 / 5000 / 5001</td></tr></table></div>
+    <div class="card"><div class="cardhead"><h3>W5500 Controller</h3><span id="net-verok" class="tag">--</span></div><table class="kv">
+      <tr><th>VERSIONR</th><td id="net-ver">--</td></tr><tr><th>PHY link</th><td id="net-link">--</td></tr><tr><th>Speed / duplex</th><td id="net-spd">--</td></tr><tr><th>Self-heal / fail</th><td><span id="net-wd">--</span> / <span id="net-wdf">--</span></td></tr><tr><th>Socket buffers</th><td>2 KB TX + 2 KB RX each</td></tr></table></div>
+  </div>
+  <div class="card" style="margin-bottom:11px"><div class="cardhead"><h3>Socket Matrix</h3><span class="tag">8 HARDWARE SOCKETS</span></div><table class="data"><thead><tr><th>#</th><th>Role</th><th>Port</th><th>State</th><th class="num">TX</th><th class="num">RX</th><th>Peer</th></tr></thead><tbody id="net-socks"></tbody></table></div>
+  <div class="card"><div class="cardhead"><h3>CAN Bus Load</h3><span class="tag">500 KBPS</span></div><table class="data"><thead><tr><th>Bus</th><th class="num">Bitrate</th><th class="num">RX frames</th><th class="num">RX rate</th><th class="num">TX frames</th><th class="num">Errors / ACK</th></tr></thead><tbody id="net-can"></tbody></table></div>
+</section>
+
+<section id="p-bus" class="panel">
+  <div class="pagehead"><div><div class="eyebrow">FIELD BUS</div><h2>Bus &amp; Protocol</h2></div><div class="headnote">CAN1 / CAN2 / Modbus / ToF / ESP32<br>All values read directly from drivers</div></div>
+  <div class="grid g2">
+    <div class="card"><div class="cardhead"><h3>CAN1</h3><span class="tag">500 KBPS</span></div><table class="kv">
+      <tr><th>RX frames / rate</th><td><span id="b-c1rx">--</span> / <span id="b-c1rate">--</span></td></tr><tr><th>TX frames</th><td id="b-c1tx">--</td></tr><tr><th>Error / ACK</th><td><span id="b-c1err">--</span> / <span id="b-c1ack">--</span></td></tr><tr><th>Bus-off count</th><td id="b-c1bo">--</td></tr></table></div>
+    <div class="card"><div class="cardhead"><h3>CAN2</h3><span id="b-c2tag" class="tag">--</span></div><table class="kv">
+      <tr><th>RX frames / rate</th><td><span id="b-c2rx">--</span> / <span id="b-c2rate">--</span></td></tr><tr><th>TX frames</th><td id="b-c2tx">--</td></tr><tr><th>Self-test code</th><td id="b-c2st">--</td></tr><tr><th>Forward queue drops</th><td id="b-drop">--</td></tr></table></div>
+    <div class="card"><div class="cardhead"><h3>Modbus TCP Slave</h3><span class="tag">SOCKET 1</span></div><table class="kv">
+      <tr><th>Port</th><td>502</td></tr><tr><th>Master connected</th><td id="b-mbconn">--</td></tr><tr><th>Requests / exceptions</th><td><span id="b-mbreq">--</span> / <span id="b-mbexc">--</span></td></tr><tr><th>Holding registers</th><td>24 (4..9 writable, reserved)</td></tr></table></div>
+    <div class="card"><div class="cardhead"><h3>ToF Laser (USART3)</h3><span id="b-toftag" class="tag">--</span></div><table class="kv">
+      <tr><th>Frame</th><td>9600 8N1 / slave 1 / reg 3</td></tr><tr><th>Distance / confidence</th><td><span id="b-dist">--</span> mm / <span id="b-conf">--</span></td></tr><tr><th>Valid / age</th><td><span id="b-valid">--</span> / <span id="b-age">--</span></td></tr><tr><th>Poll period</th><td id="b-per">--</td></tr><tr><th>Requests / OK / CRC</th><td><span id="b-req">--</span> / <span id="b-ok">--</span> / <span id="b-crc">--</span></td></tr><tr><th>Timeouts / bad length</th><td><span id="b-to">--</span> / <span id="b-bl">--</span></td></tr></table></div>
+  </div>
+  <div class="card"><div class="cardhead"><h3>ESP32 Dual UART</h3><span id="b-esptag" class="tag">--</span></div><div class="ms">
+    <div class="m"><span class="k">USART6 DATA</span><b id="b-edata">--</b></div><div class="m"><span class="k">USART2 CTRL</span><b id="b-ectrl">--</b></div><div class="m"><span class="k">SELF-TEST OK</span><b id="b-eok">--</b></div><div class="m"><span class="k">SELF-TEST BAD</span><b id="b-ebad">--</b></div><div class="m"><span class="k">SELF-TEST LOST</span><b id="b-elost">--</b></div><div class="m"><span class="k">ROUND TRIP MAX</span><b id="b-ermax">--</b></div><div class="m"><span class="k">BIZ ACK OK</span><b id="b-ebiz">--</b></div><div class="m"><span class="k">CTRL LINES RX</span><b id="b-ecline">--</b></div></div></div>
+</section>
+
+<section id="p-dev" class="panel">
+  <div class="pagehead"><div><div class="eyebrow">DEVICE TABLE</div><h2>Connected Devices</h2></div><div class="headnote">ONL = online / LST = lost (kept 2 s)<br>Source: g_gwdev[4]</div></div>
+  <div class="grid g4">
+    <div class="card stat"><span class="k">ONLINE</span><div class="v good" id="d-on">--</div></div>
+    <div class="card stat"><span class="k">SLOTS USED</span><div class="v" id="d-n">--</div></div>
+    <div class="card stat"><span class="k">TOTAL FRAMES</span><div class="v" id="d-fr">--</div></div>
+    <div class="card stat"><span class="k">OLDEST LAST SEEN</span><div class="v" id="d-age">--</div></div>
+  </div>
+  <div class="card"><div class="cardhead"><h3>Full Device Table</h3><span class="tag">4 SLOTS / READ ONLY</span></div>
+    <table class="data"><thead><tr><th>Slot</th><th>Name</th><th>State</th><th>Class</th><th>Caps</th><th class="num">Frames</th><th class="num">Units</th><th class="num">Rate</th><th>Main value</th><th class="num">Last seen</th></tr></thead><tbody id="devrows"></tbody></table>
+    <div class="note">Class shows device type / protocol class. Last seen is milliseconds since the last frame; values above 1500 ms mean the device is no longer talking.</div></div>
+</section>
+
+<section id="p-up" class="panel">
+  <div class="pagehead"><div><div class="eyebrow">NORTHBOUND</div><h2>Uplink &amp; Cloud</h2></div><div class="headnote">Socket 7 file uplink / ESP32 link<br>MQTT parameters reserved in this build</div></div>
+  <div class="grid g2">
+    <div class="card"><div class="cardhead"><h3>Uplink Channel</h3><span id="u-tag" class="tag">SOCKET 7</span></div><table class="kv">
+      <tr><th>Socket state / stage</th><td><span id="u-s7">--</span> / <span id="u-stage">--</span></td></tr><tr><th>Peer connections</th><td id="u-conn">--</td></tr><tr><th>Current file / offset</th><td><span id="u-no">--</span> / <span id="u-off">--</span></td></tr><tr><th>Blocks sent / acked</th><td><span id="u-sent">--</span> / <span id="u-ack">--</span></td></tr><tr><th>Retries / skipped</th><td><span id="u-retry">--</span> / <span id="u-skip">--</span></td></tr><tr><th>Files completed</th><td id="u-done">--</td></tr><tr><th>Rows kept / dropped</th><td><span id="u-kept">--</span> / <span id="u-drop">--</span></td></tr><tr><th>Poll calls / max block</th><td><span id="u-poll">--</span> / <span id="u-blkmax">--</span></td></tr></table></div>
+    <div class="card"><div class="cardhead"><h3>ESP32 Link</h3><span id="u-esptag" class="tag">--</span></div><table class="kv">
+      <tr><th>Business ACK</th><td id="u-biz">--</td></tr><tr><th>Sent / OK / lost</th><td><span id="u-bsent">--</span> / <span id="u-bok">--</span> / <span id="u-blost">--</span></td></tr><tr><th>ACK format errors</th><td id="u-bbad">--</td></tr><tr><th>Busy / TX errors</th><td><span id="u-bbusy">--</span> / <span id="u-btxe">--</span></td></tr><tr><th>Pending ACK</th><td id="u-bpend">--</td></tr><tr><th>Control RX bytes / lines</th><td><span id="u-crx">--</span> / <span id="u-cline">--</span></td></tr><tr><th>Control PING ok / bad / lost</th><td><span id="u-cok">--</span> / <span id="u-cbad">--</span> / <span id="u-clost">--</span></td></tr></table></div>
+  </div>
+  <div class="card dis"><div class="cardhead"><h3>MQTT Broker (Reserved)</h3><span class="tag warn">WRITE DISABLED</span></div><div class="grid g2" style="margin:0"><div><span class="k">BROKER ADDRESS</span><input type="text" placeholder="not configured in gateway firmware" disabled></div><div><span class="k">PUBLISH TOPIC</span><input type="text" placeholder="not configured in gateway firmware" disabled></div></div><div class="note">This build exposes no MQTT parameters and accepts no configuration writes. The broker session, if any, is owned by the ESP32 side and is not visible to the F407 firmware.</div></div>
+</section>
+
+<section id="p-log" class="panel">
+  <div class="pagehead"><div><div class="eyebrow">BLACK BOX</div><h2>Diagnostics &amp; Event Trace</h2></div><div class="headnote">Newest first / up to 32 events<br>Source: TRACE ring + driver counters</div></div>
+  <div class="grid g2">
+    <div class="card"><div class="cardhead"><h3>Error Counters</h3><span class="tag">&#916; 1 s</span></div><table class="data"><thead><tr><th>Counter</th><th class="num">Value</th><th class="num">&#916;</th></tr></thead><tbody id="errrows"></tbody></table></div>
+    <div class="card"><div class="cardhead"><h3>TCP / W5500 Diagnostics</h3><span class="tag">TCPD</span></div><table class="data"><thead><tr><th>Counter</th><th class="num">Value</th><th class="num">&#916;</th></tr></thead><tbody id="tcprows"></tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:11px"><div class="cardhead"><h3>32-Event Trace</h3><div style="display:flex;gap:8px;align-items:center"><span id="log-tag" class="tag">--</span><select id="logfilter" class="sel"><option value="all">All events</option><option value="2">Disconnect</option><option value="3">Timeout</option><option value="5">Recover</option><option value="1">State change</option></select></div></div>
+    <table class="data"><thead><tr><th>Uptime</th><th>Event</th><th>Socket</th><th>IR flags</th><th class="num">TX free</th><th class="num">RX pending</th></tr></thead><tbody id="logrows"></tbody></table></div>
+</section>
+</main>
+</div>
+<footer><span>READ-ONLY BUILD <b id="ft-fw">v1.0.0</b> - NO CONFIGURATION WRITES ACCEPTED</span><span>API <b>/api/status /api/net /api/dev /api/up /api/log</b></span></footer>
+<script>
+(function(){
+"use strict";
+var API={status:"/api/status",net:"/api/net",bus:"/api/net",dev:"/api/dev",up:"/api/up",log:"/api/log"};
+var SR={0:"CLOSED",0x13:"INIT",0x14:"LISTEN",0x15:"SYN_SENT",0x16:"SYN_RECV",0x17:"ESTABLISHED",0x18:"FIN_WAIT",0x1A:"CLOSING",0x1B:"TIME_WAIT",0x1C:"CLOSE_WAIT",0x1D:"LAST_ACK"};
+var EV={1:"STATE CHANGE",2:"DISCONNECT",3:"TIMEOUT",4:"MANUAL",5:"W5500 RECOVER"};
+var IRB=[[1,"CON"],[2,"DISCON"],[4,"RECV"],[8,"SENDOK"],[16,"TIMEOUT"]];
+var QNAMES={rf:"CAN RX frames",tx:"CAN TX frames",ok:"FWD forwarded",drop:"FWD drops",bad:"FWD bad cmds",ack:"CAN ACK errors",ff:"ISO-TP first",cf:"ISO-TP consecutive",fc:"ISO-TP flow ctrl",to:"ISO-TP FC timeout",cfd:"ISO-TP CF dropped"};
+var cur="status",lastOk=0,busy=false,logData=[],prev={};
+var HIST=120,tofArr=[],canArr=[],lastCan=null,lastCanT=0;
+
+function $(id){return document.getElementById(id)}
+function set(id,v){var e=$(id);if(e&&e.textContent!==String(v))e.textContent=v}
+function cls(id,c){var e=$(id);if(e)e.className=c}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
+function nf(n){n=Number(n);if(!isFinite(n))return "--";return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function pad(n,w){n=String(n);while(n.length<w)n="0"+n;return n}
+function up(s){s=Math.max(0,Number(s)||0);var d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60,x=s%60;return (d>0?d+"d ":"")+pad(h,2)+":"+pad(m,2)+":"+pad(x,2)}
+function age(ms){ms=Number(ms);if(!isFinite(ms)||ms<0)return "never";if(ms<1000)return ms+" ms";return (ms/1000).toFixed(ms<10000?1:0)+" s"}
+function delta(k,v,now){v=Number(v)||0;var o=prev[k];prev[k]={v:v,t:now};if(!o||now<=o.t)return null;return (v-o.v)*1000/(now-o.t)}
+function dtag(k,v,now){var d=delta(k,v,now);if(d==null)return '<span class="delta">--</span>';var s=d>=0?"+":"",t=s+d.toFixed(1);return '<span class="delta '+(Math.abs(d)<0.05?"zero":"up")+'">'+t+'/s</span>'}
+function rateTxt(d){return d==null?"--":d.toFixed(1)+" f/s"}
+function srName(v){return SR[v]||("0x"+Number(v).toString(16).toUpperCase())}
+function srCls(v){return v===0x17?"gr":(v===0x14?"cy":(v===0||v===0x1C?"rd":"dim"))}
+function irTxt(v){var s="";for(var i=0;i<IRB.length;i++)if(v&IRB[i][0])s+=(s?"|":"")+IRB[i][1];return s||"-"}
+
+function dataState(){var a=Date.now()-lastOk;var e=$("hud-data");if(!lastOk||a>8000){e.className="pill down";e.textContent="OFFLINE";}else if(a>3000){e.className="pill warn";e.textContent="STALE";}else{e.className="pill up";e.textContent="CONNECTED";}}
+function linkPill(v){var e=$("hud-link");e.className="pill "+(v===1?"up":"down");e.textContent=v===1?"LINK UP":"LINK DOWN";}
+
+function push(a,v){a.push(v);while(a.length>HIST)a.shift();}
+function draw(cv,a,color,unit,zero){var ctx=cv.getContext("2d"),w=cv.clientWidth||600,h=cv.clientHeight||180,dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle="#080d13";ctx.fillRect(0,0,w,h);var padl=44,padr=8,padt=10,padb=18,pw=w-padl-padr,ph=h-padt-padb;var vals=[],i;for(i=0;i<a.length;i++)if(a[i]!=null&&isFinite(a[i]))vals.push(a[i]);ctx.strokeStyle="rgba(38,56,76,.55)";ctx.lineWidth=1;for(i=0;i<=4;i++){var y=padt+ph*i/4;ctx.beginPath();ctx.moveTo(padl,y);ctx.lineTo(w-padr,y);ctx.stroke();}if(!vals.length){ctx.fillStyle="#4f6478";ctx.font="11px monospace";ctx.fillText("NO DATA",padl+8,padt+ph/2);return;}var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mx-mn<1e-6){mx+=1;mn-=1;}var span=mx-mn;mx+=span*.08;mn-=span*.08;if(zero&&mn<0)mn=0;ctx.fillStyle="#4f6478";ctx.font="9px monospace";ctx.textAlign="right";ctx.fillText(mx.toFixed(unit==="mm"?0:1),padl-5,padt+4);ctx.fillText(mn.toFixed(unit==="mm"?0:1),padl-5,padt+ph);ctx.textAlign="left";ctx.fillText("120s",padl,h-5);ctx.fillText("now",w-padr-22,h-5);ctx.beginPath();var started=false,prevX=0,prevY=0;for(i=0;i<a.length;i++){var v=a[i];if(v==null||!isFinite(v)){started=false;continue;}var x=padl+pw*i/(HIST-1);var y=padt+ph-(v-mn)/(mx-mn)*ph;if(!started){ctx.moveTo(x,y);started=true;}else{ctx.lineTo(x,y);}prevX=x;prevY=y;}ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.lineJoin="round";ctx.stroke();if(a.length){var lv=a[a.length-1];if(lv!=null){var lx=padl+pw*(a.length-1)/(HIST-1);var ly=padt+ph-(lv-mn)/(mx-mn)*ph;ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx,ly,2.6,0,6.284);ctx.fill();}}}
+
+function renderStatus(d){
+  set("st-model",d.model);set("st-board",d.board);set("st-uid",d.uid);
+  set("st-fw",d.fw_ver||d.fw);set("st-build",(d.build_date||d.build)+" "+(d.build_time||d.btime));
+  set("st-up",up(d.uptime_s!=null?d.uptime_s:d.up));set("st-boot",d.rst_cnt!=null?d.rst_cnt:d.boot);
+  set("st-rst",d.rst_reason||d.rst);set("st-rstsub","bitmask "+(d.rstb!=null?d.rstb:"--")+(d.iwdg===1?" / IWDG":""));
+  set("st-stack",nf(d.stack_watermark));set("st-heap",nf(d.heap_free)+" B");
+  set("st-ip",d.ip);set("st-mac",d.mac);set("st-link",d.link===1?"UP":"DOWN");
+  set("st-rx",nf(d.q?d.q.rf:d.rx));set("st-c2rx",nf(d.c2rx));set("st-tx",nf(d.q?d.q.tx:d.tx));
+  set("st-ack",nf(d.q?d.q.ack:d.ack));set("st-bo",nf(d.bo));
+  set("st-devon",d.devon);set("st-dev",d.dev);set("st-csr","0x"+Number(d.csr>>>0).toString(16).toUpperCase());
+  if(d.rtc>1600000000)set("st-rtc",new Date(d.rtc*1000).toLocaleString());else set("st-rtc","not set ("+d.rtc+")");
+  linkPill(d.link);set("ft-fw","v"+(d.fw_ver||d.fw));
+  var now=Date.now(),q=d.q||{},keys=Object.keys(QNAMES),h="";
+  for(var i=0;i<keys.length;i++){var k=keys[i];h+='<tr><td>'+QNAMES[k]+'</td><td class="num">'+nf(q[k])+'</td><td class="num">'+dtag("q."+k,q[k],now)+'</td><td>'+k+'</td></tr>';}
+  $("qrows").innerHTML=h;
+  var canRate=null;if(lastCan!=null&&now>lastCanT)canRate=(Number(q.rf)-lastCan)*1000/(now-lastCanT);lastCan=Number(q.rf);lastCanT=now;
+  set("can-now",canRate==null?"--":canRate.toFixed(1));set("can-total",nf(q.rf));
+  var ta=Number(d.tof_age),tv=(ta>=0&&ta<=3000)?Number(d.tof_mm):null;
+  set("tof-now",tv==null?"--":tv+" mm");set("tof-age",age(ta));
+  push(tofArr,tv);push(canArr,canRate);
+  draw($("chart-tof"),tofArr,"#35d3df","mm");draw($("chart-can"),canArr,"#46d98a","f/s",true);
+  var t1=$("chart1tag"),t2=$("chart2tag");
+  t1.textContent=tv==null?"STALE":"FRESH";t1.className="tag "+(tv==null?"warn":"");
+  t2.textContent=canRate==null?"WAITING":"LIVE";t2.className="tag "+(canRate==null?"warn":"");
+}
+
+function renderNet(d){
+  set("net-ip",d.ip);set("net-sn",d.sn);set("net-gw",d.gw);set("net-mac",d.mac);
+  set("net-ver","0x"+Number(d.ver).toString(16).toUpperCase()+" ("+(d.ver===4?"W5500":"unexpected")+")");
+  set("net-link",d.link===1?"UP":"DOWN");set("net-spd",d.spd+" / "+d.dup);set("net-wd",d.wd);set("net-wdf",d.wdf);
+  var vk=$("net-verok");vk.textContent=d.ver===4?"VERSION OK":"VERSION BAD";vk.className="tag "+(d.ver===4?"":"bad");
+  var rows="",i,s;for(i=0;i<d.s.length;i++){s=d.s[i];rows+='<tr><td class="num">'+s.n+'</td><td>'+esc(s.role)+'</td><td class="num">'+s.port+'</td><td><span class="chip '+srCls(s.sr)+'">'+esc(srName(s.sr))+'</span></td><td class="num">'+nf(s.tx)+' B</td><td class="num">'+nf(s.rx)+' B</td><td>'+(s.n===0?"PC command":(s.n===1?"Modbus master":(s.n<=6?"HTTP client":"uplink peer")))+'</td></tr>';}
+  $("net-socks").innerHTML=rows;
+  var now=Date.now();
+  var ond=$("net-can");ond.innerHTML='<tr><td>CAN1</td><td class="num">'+nf(d.c1.baud)+'</td><td class="num">'+nf(d.c1.rx)+'</td><td class="num">'+rateTxt(delta("c1rx",d.c1.rx,now))+'</td><td class="num">'+nf(d.c1.tx)+'</td><td class="num">'+nf(d.c1.err)+' / '+nf(d.c1.ack)+'</td></tr>'+'<tr><td>CAN2</td><td class="num">'+nf(d.c2.baud)+'</td><td class="num">'+nf(d.c2.rx)+'</td><td class="num">'+rateTxt(delta("c2rx",d.c2.rx,now))+'</td><td class="num">'+nf(d.c2.tx)+'</td><td class="num">self-test '+d.c2.sel+'</td></tr>';
+  set("b-c1rx",nf(d.c1.rx));set("b-c1rate",rateTxt(delta("b1",d.c1.rx,now)));set("b-c1tx",nf(d.c1.tx));set("b-c1err",nf(d.c1.err));set("b-c1ack",nf(d.c1.ack));set("b-c1bo",nf(d.c1.bo));
+  set("b-c2rx",nf(d.c2.rx));set("b-c2rate",rateTxt(delta("b2",d.c2.rx,now)));set("b-c2tx",nf(d.c2.tx));set("b-c2st",d.c2.sel===253?"0xFD normal (not loopback)":"0x"+Number(d.c2.sel).toString(16).toUpperCase());set("b-drop",nf(d.drop));
+  set("b-mbconn",d.mb.conn===1?"CONNECTED":"idle");set("b-mbreq",nf(d.mb.req));set("b-mbexc",nf(d.mb.exc));
+  set("b-dist",d.tof.dist);set("b-conf",d.tof.conf);set("b-valid",d.tof.valid===1?"VALID":"INVALID");set("b-age",age(d.tof.age));set("b-per",d.tof.per+" ms");set("b-req",nf(d.tof.req));set("b-ok",nf(d.tof.ok));set("b-crc",nf(d.tof.crc));set("b-to",nf(d.tof.to));set("b-bl",nf(d.tof.bl));
+  var tg=$("b-toftag");var fresh=d.tof.age>=0&&d.tof.age<300;tg.textContent=fresh?"FRESH":"STALE";tg.className="tag "+(fresh?"":"warn");
+  set("b-edata",nf(d.esp.data));set("b-ectrl",nf(d.esp.ctrl));set("b-eok",nf(d.esp.ok));set("b-ebad",nf(d.esp.bad));set("b-elost",nf(d.esp.lost));set("b-ermax",nf(d.esp.rmax)+" us");set("b-ebiz",nf(d.esp.bizok));set("b-ecline",nf(d.esp.cline));
+  var et=$("b-esptag");et.textContent=d.esp.bizok>0?"ACK SEEN":"NO ACK YET";et.className="tag "+(d.esp.bizok>0?"":"dim");
+}
+
+function renderDev(d){
+  set("d-on",d.on);set("d-n",d.n);var total=0,oldest=0,h="",i,x;for(i=0;i<d.d.length;i++)if(d.d[i].used)total+=d.d[i].fr;set("d-fr",nf(total));set("d-age",up(0));
+  for(i=0;i<d.d.length;i++){x=d.d[i];if(!x.used){h+='<tr><td class="num">'+x.i+'</td><td colspan="9" class="empty">empty slot</td></tr>';continue;}
+    var on=x.st===1,lms=x.last_seen_ms!=null?x.last_seen_ms:x.age,val=x.value_text!=null?x.value_text:x.val,unit=x.unit_cnt!=null?x.unit_cnt:x.un;if(lms>oldest)oldest=lms;
+    h+='<tr><td class="num">'+x.i+'</td><td><b>'+esc(x.name)+'</b><div style="font-size:8px;color:#4f6478">'+(x.info?"DEVINFO":"ID RANGE")+' '+(x.ty===3?"UART":"0x"+Number(x.lo).toString(16).toUpperCase()+"-0x"+Number(x.hi).toString(16).toUpperCase())+'</div></td><td><span class="chip '+(on?"gr":"rd")+'">'+(on?"ONL":"LST")+'</span></td><td>'+x.ty+' / '+x.cls+'</td><td class="caps">'+esc(x.caps||"-").replace(/\//g,"/<wbr>")+' <span style="color:#4f6478">0x'+Number(x.cap).toString(16).toUpperCase()+'</span></td><td class="num">'+nf(x.fr)+'</td><td class="num">'+nf(unit)+'</td><td class="num">'+Number(x.rt).toFixed(1)+'/s</td><td>'+esc(val||"-")+'</td><td class="num '+(lms>1500?"badc":"")+'">'+age(lms)+'</td></tr>';
+  }
+  $("devrows").innerHTML=h;set("d-age",age(oldest));
+}
+
+function renderUp(d){
+  set("u-s7",srName(d.s7));set("u-stage",d.stage===3?"3 = listen ok":String(d.stage));set("u-conn",nf(d.conn));set("u-no",d.no);set("u-off",nf(d.off));set("u-sent",nf(d.sent));set("u-ack",nf(d.ack));set("u-retry",nf(d.retry));set("u-skip",nf(d.skip));set("u-done",nf(d.done));set("u-kept",nf(d.kept));set("u-drop",nf(d.dropped));set("u-poll",nf(d.poll));set("u-blkmax",nf(d.blkmax)+" us");
+  set("u-biz",d.esp.bizok>0?"ACK RECEIVED":"NO ACK");set("u-bsent",nf(d.esp.sent));set("u-bok",nf(d.esp.ok));set("u-blost",nf(d.esp.lost));set("u-bbad",nf(d.esp.bad));set("u-bbusy",nf(d.esp.busy));set("u-btxe",nf(d.esp.txerr));set("u-bpend",d.esp.pend===1?"YES":"no");set("u-crx",nf(d.esp.crx));set("u-cline",nf(d.esp.cline));set("u-cok",nf(d.esp.ctrlok));set("u-cbad",nf(d.esp.ctrlbad));set("u-clost",nf(d.esp.ctrllost));
+  var et=$("u-esptag");et.textContent=d.esp.on===1?"ESP32 ONLINE":"ESP32 OFFLINE";et.className="tag "+(d.esp.on===1?"gr":"bad");
+  var s7=$("u-tag");s7.textContent=srName(d.s7);s7.className="tag "+(d.s7===0x17||d.s7===0x14?"":"warn");
+}
+
+function renderLog(d){
+  logData=d.a||[];
+  var now=Date.now(),c=d.c,errs=[["sfl","TCP send fail"],["sp","TCP send partial"],["ocl","CLOSE_WAIT close"],["rsn","TCP timeout IRQ"],["canerr","CAN error IRQ"],["ackerr","CAN ACK error"],["busoff","CAN bus-off"],["txerr","CAN TX mailbox fail"],["tofcrc","ToF CRC error"],["tofto","ToF timeout"],["tofbl","ToF bad length"],["tofdrop","ToF ring drop"],["linkbad","ESP32 selftest bad"],["linklost","ESP32 selftest lost"],["bizlost","Biz ACK lost"],["bizbad","Biz ACK bad"]];
+  var tcp=[["sfl","TCP send fail"],["sp","TCP send partial"],["ocl","CLOSE_WAIT close"],["rop","Socket reopen OK"],["rsn","TCP timeout IRQ"],["ircnt","Sn_IR bitmask"],["rc","W5500 recover"],["rf","W5500 recover fail"],["sfc","Socket fail streak"]];
+  var h="",i;for(i=0;i<errs.length;i++){var k=errs[i][0],v=c[k];h+='<tr><td>'+errs[i][1]+'</td><td class="num">'+nf(v)+'</td><td class="num">'+dtag("e."+k,v,now)+'</td></tr>';}$("errrows").innerHTML=h;
+  h="";for(i=0;i<tcp.length;i++){var k2=tcp[i][0],v2=c[k2];h+='<tr><td>'+tcp[i][1]+'</td><td class="num">'+(k2==="ircnt"?"0x"+(Number(v2)>>>0).toString(16).toUpperCase():nf(v2))+'</td><td class="num">'+dtag("t."+k2,v2,now)+'</td></tr>';}$("tcprows").innerHTML=h;
+  set("log-tag",d.av+" / 32 shown / total "+nf(d.tot)+" / ovf "+nf(d.ovf));renderEvents();
+}
+
+function renderEvents(){
+  var f=$("logfilter").value,rows="",i,e,cnt=0;
+  for(i=0;i<logData.length;i++){e=logData[i];if(f!=="all"&&String(e[1])!==f)continue;cnt++;rows+='<tr><td>'+up(e[0])+'</td><td><span class="ev ev'+e[1]+'">'+esc(EV[e[1]]||("EV "+e[1]))+'</span></td><td><span class="chip '+srCls(e[2])+'">'+esc(srName(e[2]))+'</span></td><td>'+esc(irTxt(e[3]))+'</td><td class="num">'+nf(e[4])+'</td><td class="num">'+nf(e[5])+'</td></tr>';}
+  if(!cnt)rows='<tr><td colspan="6" class="empty">no events in this filter</td></tr>';$("logrows").innerHTML=rows;
+}
+
+var RENDER={status:renderStatus,net:renderNet,bus:renderNet,dev:renderDev,up:renderUp,log:renderLog};
+
+function get(url){return new Promise(function(res,rej){var done=false;var ctl=window.AbortController?new AbortController():null;var t=setTimeout(function(){done=true;if(ctl)ctl.abort();rej("timeout");},2500);fetch(url,{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw "HTTP "+r.status;return r.json();}).then(function(d){if(done)return;done=true;clearTimeout(t);res(d);},function(e){if(done)return;done=true;clearTimeout(t);rej(e);});});}
+
+function poll(){
+  if(document.hidden||busy)return;busy=true;
+  get(API[cur]).then(function(d){lastOk=Date.now();$("banner").className="banner";RENDER[cur](d);}).catch(function(){$("banner").className="banner on";if(cur==="status"){push(tofArr,null);push(canArr,null);draw($("chart-tof"),tofArr,"#35d3df","mm");draw($("chart-can"),canArr,"#46d98a","f/s",true);}}).then(function(){busy=false;dataState();});
+}
+
+function setTab(n){cur=n;var ts=document.querySelectorAll("#tabs .tab"),ps=document.querySelectorAll(".panel"),i;for(i=0;i<ts.length;i++)ts[i].className="tab"+(ts[i].getAttribute("data-tab")===n?" on":"");for(i=0;i<ps.length;i++)ps[i].className="panel"+(ps[i].id==="p-"+n?" on":"");poll();}
+document.getElementById("tabs").addEventListener("click",function(ev){var n=ev.target;while(n&&n!==this&&!n.getAttribute("data-tab"))n=n.parentNode;if(n&&n.getAttribute&&n.getAttribute("data-tab"))setTab(n.getAttribute("data-tab"));});
+$("logfilter").addEventListener("change",renderEvents);
+
+function clock(){var d=new Date();set("hud-clock",pad(d.getHours(),2)+":"+pad(d.getMinutes(),2)+":"+pad(d.getSeconds(),2));dataState();}
+window.addEventListener("resize",function(){draw($("chart-tof"),tofArr,"#35d3df","mm");draw($("chart-can"),canArr,"#46d98a","f/s",true);});
+clock();setInterval(clock,1000);poll();setInterval(poll,1000);
+})();
+</script>
+</body>
+</html>

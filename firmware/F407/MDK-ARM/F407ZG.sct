@@ -1,0 +1,45 @@
+; *************************************************************
+; *** F407ZG.sct - hand written scatter file (2026-11-30)    ***
+; *************************************************************
+;
+; WARNING - from the moment the project points at this file (umfTarg = 0 in
+; MDK-ARM\F407ZG.uvprojx), the Target dialog no longer controls the memory
+; layout. Editing IRAM / IROM / IRAM2 in uVision will have NO effect and will
+; NOT raise an error - it only looks like "my change did nothing". Any memory
+; change must be made in this file instead.
+;
+; Why this file exists
+;   The FreeRTOS heap (ucHeap, 16 KB) is moved into CCM so that the
+;   128 KB of SRAM1+SRAM2 stays available for buffers. uVision's target
+;   dialog can only describe IRAM / IRAM2, and "IRAM2" there means SRAM2
+;   at 0x2001C000, not CCM at 0x10000000. Only a scatter file can place
+;   a section into CCM.
+;
+; RED LINE - CCM is reachable by the CPU core only. A DMA transfer into
+; CCM fails SILENTLY (the destination buffer keeps its old contents), so
+; it shows up as "occasional" data corruption, not as an error. These two
+; buffers must never be moved here:
+;   * s_dma_buf   (link_esp.o,  USART6 RX DMA,          4096 B)
+;   * s_sd_stage  (sd_diskio.o, SD read/write DMA stage, 4096 B)
+; Both are plain .bss and are placed by ".ANY (+RW +ZI)" in RW_IRAM1.
+; The explicit "*heap_4.o (+ZI)" selector below matches only heap_4.o,
+; so neither of them can be pulled into CCM by accident.
+;
+; RW_IRAM1 is 128 KB in one piece: SRAM1 (112 KB at 0x20000000) and
+; SRAM2 (16 KB at 0x2001C000) are contiguous, have the same attributes
+; and are both reachable by DMA.
+
+LR_IROM1 0x08000000 0x00100000  {    ; load region size_region
+  ER_IROM1 0x08000000 0x00100000  {  ; load address = execution address
+   *.o (RESET, +First)
+   *(InRoot$$Sections)
+   .ANY (+RO)
+   .ANY (+XO)
+  }
+  RW_IRAM1 0x20000000 0x00020000  {  ; SRAM1 + SRAM2 = 128 KB, DMA ok
+   .ANY (+RW +ZI)
+  }
+  RW_CCM 0x10000000 0x00010000  {    ; CCM 64 KB, CPU only, NO DMA
+   *heap_4.o (+ZI)                   ; FreeRTOS heap only (task stacks etc.)
+  }
+}
